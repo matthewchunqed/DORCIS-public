@@ -88,3 +88,7 @@ Two additional tools are provided with DORCIS:
 * As per any other C++ code, in order to run the code, one should enter the terminal in IDE, change directory to this folder (if it does not already default to it), and run `make`. This saves all the changes to the files and creates an executable named `non-lin-search`.
 
 
+
+## Acknowledgement ##
+
+We thank Abdullah Ghaffar and Saba Kokab (National University of Technology, Pakistan) for their interest in our research and for reporting a bug (which is now patched).
