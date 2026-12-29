@@ -2,37 +2,32 @@ import re
 
 target_file = "impqiskit_01367452_0.py"
 
-#Note: This tool provides a full decomposition as per the specifications given in the paper. 
+# Toffoli: T-depth 1 on four clean ancillas (Selinger 2013).
 
-#Open file
-with open(target_file, "r") as f:
 
-    # Read file into a string
+def toffoli(a, b, c, n0, n1, n2, n3):
+    L1 = [(a, n0), (b, n1)]
+    L2 = [(a, n2), (b, n3), (c, n0)]
+    L3 = [(b, a), (c, n1), (n0, n3)]
+    out = ["circuit.h(%d)" % c]
+    for layer in (L1, L2, L3):
+        out += ["circuit.cx(%d,%d)" % xy for xy in layer]
+    out += ["circuit.t(%d)" % q for q in (b, c, n2, n3)]
+    out += ["circuit.tdg(%d)" % q for q in (a, n0, n1)]
+    for layer in (L3, L2, L1):
+        out += ["circuit.cx(%d,%d)" % xy for xy in layer]
+    out.append("circuit.h(%d)" % c)
+    return "\n".join(out)
+
+
+with open(target_file) as f:
     text = f.read()
-    #Count how many ancilla lines needed
-    if(text.count("ccx") > 0):
-        ancillas = 4
-    else:
-        ancillas = 0
-    text = text.replace("(3)", "("+str(3+ancillas)+")")
-    i = 0
-    index = 0
-    replacementCount = text.count("ccx")
-    while i <= replacementCount:
-        #circuit.ccx((3),(0),(2))
-        firstLine = text[text.find("ccx", index) + 5]
-        secondLine = text[text.find("ccx", index) + 9]
-        thirdLine = text[text.find("ccx", index) + 13]
-        #print(firstLine)
-        #print(secondLine)
-        #print(thirdLine)
-        text = text.replace("circuit.ccx(("+str(firstLine)+"),("+str(secondLine)+"),("+str(thirdLine)+"))",
-        "circuit.initialize(0,3)\ncircuit.initialize(0,4)\ncircuit.initialize(0,5)\ncircuit.initialize(0,6)\ncircuit.h("+str(thirdLine)+")\ncircuit.cx("+str(firstLine)+","+str(3)+")\ncircuit.cx("+str(secondLine)+","+str(4)+")\ncircuit.cx("+str(thirdLine)+","+str(5)+")\ncircuit.cx("+str(3)+","+str(6)+")\ncircuit.cx("+str(firstLine)+","+str(4)+")\ncircuit.cx("+str(thirdLine)+","+str(6)+")\ncircuit.cx("+str(5)+","+str(3)+")\ncircuit.t("+str(firstLine)+")\ncircuit.t("+str(secondLine)+")\ncircuit.t("+str(thirdLine)+")\ncircuit.t("+str(3)+")\ncircuit.tdg("+str(4)+")\ncircuit.tdg("+str(5)+")\ncircuit.tdg("+str(6)+")\ncircuit.cx("+str(5)+","+str(3)+")\ncircuit.cx("+str(thirdLine)+","+str(6)+")\ncircuit.cx("+str(firstLine)+","+str(4)+")\ncircuit.cx("+str(3)+","+str(6)+")\ncircuit.cx("+str(thirdLine)+","+str(5)+")\ncircuit.cx("+str(secondLine)+","+str(4)+")\ncircuit.cx("+str(firstLine)+","+str(3)+")\ncircuit.cx("+str(secondLine)+","+str(5)+")\ncircuit.h("+str(thirdLine)+")", 1)
-        text = text.replace("#note that this is the non-decomposed depth","",1)
-        i += 1
-        #print()
-#Replace all .ccx()
+n = int(re.search(r"QuantumCircuit\((\d+)\)", text).group(1))
+if "ccx" in text:
+    text = text.replace("QuantumCircuit(%d)" % n, "QuantumCircuit(%d)" % (n + 4), 1)
+    text = re.sub(r"circuit\.ccx\(\(?(\d+)\)?,\s*\(?(\d+)\)?,\s*\(?(\d+)\)?\)",
+                  lambda m: toffoli(*map(int, m.groups()), n, n + 1, n + 2, n + 3), text)
+    text = text.replace("#note that this is the non-decomposed depth", "", 1)
 
-#Write
 with open("decomposed_" + target_file, "w") as f:
     f.write(text)
